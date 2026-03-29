@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coin Smith — Safe PSBT Transaction Builder</title>
+  <meta name="description"
+    content="Build safe Bitcoin PSBTs: select coins, construct unsigned transactions, visualize fees, change, and RBF — explained in plain English.">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2300ff88'/><text x='50' y='72' font-size='60' text-anchor='middle' font-family='monospace' fill='%23000'>CS</text></svg>">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Comfortaa:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">COIN SMITH</div>
+    <div class="nav-links">
+      <a class="nav-link" onclick="scrollToId('learn')">Learn</a>
+      <a class="nav-link" onclick="scrollToId('build')">Build PSBT</a>
+    </div>
+    <span class="nav-badge">v1.0</span>
+  </nav>
+
+  <div class="container">
+
+    <!-- Hero -->
+    <section class="hero" id="hero">
+      <div class="hero-tag">// safe coin selection &middot; BIP-174 compliant</div>
+      <h1>Safe PSBT<br>Transaction Builder</h1>
+      <p class="hero-sub">Select coins from your UTXO set, construct unsigned Bitcoin transactions with proper fee
+        estimation, and export standards-compliant PSBTs — all explained step by step.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" onclick="scrollToId('build')">Build a PSBT</a>
+        <a class="btn btn-secondary" onclick="scrollToId('learn')">How It Works</a>
+      </div>
+
+      <!-- Code block as hero visual -->
+      <div class="hero-code">
+        <div class="code-block">
+          <div class="code-header">
+            <div class="code-dots"><span></span><span></span><span></span></div>
+            <span class="code-title">psbt_report.json</span>
+          </div>
+          <div class="code-body"><span class="cp">{</span>
+            <span class="cky">"ok"</span><span class="cp">:</span> <span class="cb">true</span><span class="cp">,</span>
+            <span class="cky">"fee_sats"</span><span class="cp">:</span> <span class="cn">705</span><span
+              class="cp">,</span>
+            <span class="cky">"fee_rate_sat_vb"</span><span class="cp">:</span> <span class="cn">5.0</span><span
+              class="cp">,</span>
+            <span class="cky">"vbytes"</span><span class="cp">:</span> <span class="cn">141</span><span
+              class="cp">,</span>
+            <span class="cky">"rbf_signaling"</span><span class="cp">:</span> <span class="cb">false</span><span
+              class="cp">,</span>
+            <span class="cky">"change_index"</span><span class="cp">:</span> <span class="cn">1</span><span
+              class="cp">,</span>
+            <span class="cky">"psbt_base64"</span><span class="cp">:</span> <span class="cs">"cHNidP8BAF..."</span>
+            <span class="cp">}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Learn Section -->
+    <section class="section" id="learn">
+      <div class="section-header">
+        <h2>How PSBT Building Works</h2>
+        <p>A PSBT (Partially Signed Bitcoin Transaction) packages an unsigned transaction with the metadata needed for
+          safe signing.</p>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-accent green"></div>
+          <h3>UTXOs &amp; Coin Selection</h3>
+          <p>Your wallet tracks unspent transaction outputs (UTXOs) — like individual coins of different sizes. The
+            builder picks the best combination to fund your payment while minimizing fees.</p>
+        </div>
+        <div class="card">
+          <div class="card-accent blue"></div>
+          <h3>Change Outputs</h3>
+          <p>If the selected coins exceed the payment amount plus fee, the leftover goes back to you as "change." If the
+            change would be too small (below 546 sats — called "dust"), it's absorbed into the fee instead.</p>
+        </div>
+        <div class="card">
+          <div class="card-accent amber"></div>
+          <h3>Fee Estimation</h3>
+          <p>Fees are calculated as <code>fee_rate × vbytes</code>. Transaction size depends on the number and type of
+            inputs/outputs. SegWit inputs are cheaper because witness data gets a 75% weight discount.</p>
+        </div>
+        <div class="card">
+          <div class="card-accent purple"></div>
+          <h3>What is a PSBT?</h3>
+          <p>A PSBT (BIP-174) is an unsigned transaction packaged with all the metadata — previous outputs, scripts,
+            amounts — so a signer (hardware wallet, multisig) can verify and sign it safely without trusting the
+            builder.</p>
+        </div>
+        <div class="card">
+          <div class="card-accent red"></div>
+          <h3>Replace-By-Fee (RBF)</h3>
+          <p>When RBF is enabled, the sender signals that this transaction can be replaced with a higher-fee version
+            before confirmation. This is done by setting <code>nSequence ≤ 0xFFFFFFFD</code> on inputs.</p>
+        </div>
+        <div class="card">
+          <div class="card-accent green"></div>
+          <h3>Timelocks</h3>
+          <p>The <code>nLockTime</code> field can prevent a transaction from being mined before a certain block height
+            or Unix timestamp. Values below 500,000,000 are block heights; above are timestamps.</p>
+        </div>
+      </div>
+
+      <!-- Flow Diagram -->
+      <div class="flow-diagram">
+        <h3>Value Flow: Inputs → Outputs</h3>
+        <div style="overflow-x:auto">
+          <div class="flow-layout">
+            <div class="flow-col">
+              <div class="flow-node">
+                <div class="fn-label input">INPUT #0</div>
+                <div class="fn-amount">100,000 sats</div>
+                <div class="fn-addr">bc1q...8ffkz &middot; P2WPKH</div>
+              </div>
+            </div>
+            <div class="flow-mid">
+              <div class="flow-arrow">--&gt;</div>
+              <div class="flow-fee-tag">fee: 705</div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-node">
+                <div class="fn-label output">OUTPUT #0</div>
+                <div class="fn-amount">70,000 sats</div>
+                <div class="fn-addr">bc1q...7224r &middot; P2WPKH</div>
+              </div>
+              <div class="flow-node">
+                <div class="fn-label output">OUTPUT #1 (change)</div>
+                <div class="fn-amount">29,295 sats</div>
+                <div class="fn-addr">bc1q...uk2s &middot; P2WPKH</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="flow-note"><strong>100,000 sats in, 99,295 sats out.</strong> The 705 sat gap is the miner fee.
+          Output #1 is change sent back to the sender.</p>
+      </div>
+
+      <!-- Script Types -->
+      <div class="chip-grid">
+        <div class="chip">
+          <div class="chip-label p2pkh">P2PKH</div>
+          <p>Legacy format. Addresses start with <code>1</code>.</p>
+        </div>
+        <div class="chip">
+          <div class="chip-label p2wpkh">P2WPKH</div>
+          <p>Native SegWit. Starts with <code>bc1q</code>.</p>
+        </div>
+        <div class="chip">
+          <div class="chip-label p2tr">P2TR / Taproot</div>
+          <p>Latest format. Starts with <code>bc1p</code>.</p>
+        </div>
+        <div class="chip">
+          <div class="chip-label p2sh">P2SH</div>
+          <p>Script Hash. Starts with <code>3</code>.</p>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Build Section -->
+    <section class="section" id="build">
+      <div class="section-header">
+        <h2>Build PSBT</h2>
+        <p>Paste your fixture JSON below to select coins, compute fees, and generate an unsigned PSBT.</p>
+      </div>
+
+      <div class="input-card">
+        <h3>Fixture JSON</h3>
+        <textarea id="fixtureInput" rows="8"
+          placeholder='{ "network": "mainnet", "utxos": [...], "payments": [...], "change": {...}, "fee_rate_sat_vb": 5, "rbf": true }'></textarea>
+        <p class="input-hint">Paste a complete fixture JSON with utxos, payments, change template, and fee rate. See the
+          README for the schema.</p>
+        <div class="analyze-actions">
+          <button class="btn btn-primary" id="buildBtn" onclick="buildPSBT()">Build PSBT</button>
+          <button class="btn btn-secondary" onclick="loadSample()">Load Sample</button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="resultsArea"></div>
+    </section>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    coin_smith // safe psbt builder // BIP-174 compliant // built with node.js + bitcoinjs-lib
+  </footer>
+
+
+  <script>
+    /* ── Helpers ── */
+    function scrollToId(id) {
+      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function fmtSats(s) {
+      if (s == null) return '--';
+      return s.toLocaleString() + ' sats';
+    }
+    function fmtBtc(s) {
+      if (s == null) return '';
+      return '(' + (s / 1e8).toFixed(8) + ' BTC)';
+    }
+    function fmtAddr(addr) {
+      if (!addr) return '<span style="color:var(--text-3)">no address</span>';
+      return addr.length > 24 ? addr.slice(0, 12) + '...' + addr.slice(-10) : addr;
+    }
+    function getBadgeClass(type) { return 'badge-' + (type || 'unknown'); }
+    function scriptLabel(type) {
+      const m = {
+        p2pkh: 'P2PKH', p2sh: 'P2SH', 'p2sh-p2wpkh': 'P2SH-P2WPKH', p2sh_p2wpkh: 'P2SH-P2WPKH',
+        p2wpkh: 'P2WPKH', p2wsh: 'P2WSH', p2tr: 'P2TR', unknown: 'UNKNOWN',
+      };
+      return m[type] || type || 'UNKNOWN';
+    }
+    function escHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const warnExplain = {
+      HIGH_FEE: 'This transaction pays an unusually high fee — more than 1,000,000 sats or over 200 sat/vB. Possible mistake.',
+      DUST_CHANGE: 'The change output is below 546 sats — it costs more in fees to spend than it is worth.',
+      SEND_ALL: 'No change output was created. The entire leftover went to the miner fee.',
+      RBF_SIGNALING: 'This transaction signals Replace-By-Fee. The sender can bump the fee before confirmation.',
+    };
+
+    /* ── Load Sample ── */
+    function loadSample() {
+      const sample = {
+        "network": "mainnet",
+        "utxos": [
+          {
+            "txid": "1111111111111111111111111111111111111111111111111111111111111111",
+            "vout": 0,
+            "value_sats": 100000,
+            "script_pubkey_hex": "00141111111111111111111111111111111111111111",
+            "script_type": "p2wpkh",
+            "address": "bc1qzyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3h8ffkz"
+          }
+        ],
+        "payments": [
+          {
+            "address": "bc1qyysjzgfpyysjzgfpyysjzgfpyysjzgfpf7224r",
+            "script_pubkey_hex": "00142121212121212121212121212121212121212121",
+            "script_type": "p2wpkh",
+            "value_sats": 70000
+          }
+        ],
+        "change": {
+          "address": "bc1qxycnzvf3xycnzvf3xycnzvf3xycnzvf36suk2s",
+          "script_pubkey_hex": "00143131313131313131313131313131313131313131",
+          "script_type": "p2wpkh"
+        },
+        "fee_rate_sat_vb": 5,
+        "policy": { "max_inputs": 5 }
+      };
+      document.getElementById('fixtureInput').value = JSON.stringify(sample, null, 2);
+    }
+
+    /* ── Build PSBT ── */
+    async function buildPSBT() {
+      const area = document.getElementById('resultsArea');
+      area.innerHTML = '<div class="loading">building psbt<span class="cursor">_</span></div>';
+      try {
+        const raw = document.getElementById('fixtureInput').value.trim();
+        if (!raw) {
+          area.innerHTML = '<div class="error-card"><h3>No Input</h3><p>Paste a fixture JSON above first.</p></div>';
+          return;
+        }
+        const fixture = JSON.parse(raw);
+        const res = await fetch('/api/build', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(fixture),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          area.innerHTML = `<div class="error-card"><h3>Error</h3><p><strong>${data.error?.code}</strong>: ${data.error?.message}</p></div>`;
+          return;
+        }
+        renderResult(data, area);
+      } catch (e) {
+        area.innerHTML = `<div class="error-card"><h3>Parse Error</h3><p>${escHtml(e.message)}</p></div>`;
+      }
+    }
+
+    /* ── Render Result ── */
+    function renderResult(tx, container) {
+      const totalIn = tx.selected_inputs.reduce((s, i) => s + i.value_sats, 0);
+      const totalOut = tx.outputs.reduce((s, o) => s + o.value_sats, 0);
+      let h = '';
+
+      // Story summary
+      h += `<div class="story-card">
+        <h3>Transaction Built Successfully</h3>
+        <p>This transaction <strong>selected ${tx.selected_inputs.length} input${tx.selected_inputs.length > 1 ? 's' : ''}</strong>
+        totaling <strong>${fmtSats(totalIn)}</strong>,
+        and <strong>created ${tx.outputs.length} output${tx.outputs.length > 1 ? 's' : ''}</strong> totaling <strong>${fmtSats(totalOut)}</strong>.
+        A <strong class="tip" data-tip="Fee = Total Inputs − Total Outputs. Miners collect this for including the transaction in a block.">fee of ${fmtSats(tx.fee_sats)}</strong> is paid to miners
+        at a rate of <strong>${tx.fee_rate_sat_vb} sat/vB</strong>.
+        ${tx.rbf_signaling ? ' It signals <strong class="tip" data-tip="Replace-By-Fee: the sender can replace this with a higher-fee version before confirmation.">RBF</strong>.' : ''}
+        ${tx.locktime_type !== 'none' ? ` Timelock: <strong>${tx.locktime_type === 'block_height' ? 'block ' + tx.locktime : tx.locktime}</strong> (${tx.locktime_type}).` : ''}</p>
+      </div>`;
+
+      // Key Metrics
+      h += `<div class="section-title"><span class="num">1</span> KEY METRICS</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Network</div><div class="stat-value">${tx.network}</div></div>
+        <div class="stat-card"><div class="stat-label">Strategy</div><div class="stat-value">${tx.strategy}</div></div>
+        <div class="stat-card"><div class="stat-label"><span class="tip" data-tip="The miner fee for this transaction.">Fee</span></div><div class="stat-value accent-amber">${fmtSats(tx.fee_sats)}</div></div>
+        <div class="stat-card"><div class="stat-label"><span class="tip" data-tip="Fee per virtual byte. Higher = faster confirmation.">Fee Rate</span></div><div class="stat-value">${tx.fee_rate_sat_vb} sat/vB</div></div>
+        <div class="stat-card"><div class="stat-label"><span class="tip" data-tip="Virtual bytes: effective size for fee calculation.">VBytes</span></div><div class="stat-value">${tx.vbytes} vB</div></div>
+        <div class="stat-card"><div class="stat-label">RBF Signaling</div><div class="stat-value"><span class="status-pill ${tx.rbf_signaling ? 'on' : 'off'}"><span class="dot"></span>${tx.rbf_signaling ? 'YES' : 'NO'}</span></div></div>
+        <div class="stat-card"><div class="stat-label"><span class="tip" data-tip="Prevents mining before a specific block height or time.">Locktime</span></div><div class="stat-value">${tx.locktime}</div><div class="stat-sub">${tx.locktime_type}</div></div>
+        <div class="stat-card"><div class="stat-label">Change Index</div><div class="stat-value">${tx.change_index !== null ? '#' + tx.change_index : 'None'}</div></div>
+      </div>`;
+
+      // Value Flow
+      h += `<div class="section-title"><span class="num">2</span> VALUE FLOW</div>
+      <p style="color:var(--text-2);font-size:0.85rem;margin-bottom:16px">
+        <span class="tip" data-tip="UTXOs selected to fund this transaction.">Inputs</span> on the left,
+        <span class="tip" data-tip="The gap between inputs and outputs.">fee</span> in the center,
+        <span class="tip" data-tip="Payment and change outputs.">outputs</span> on the right.
+      </p>
+      <div class="flow-container"><div class="flow"><div class="flow-col">`;
+      tx.selected_inputs.forEach((inp, i) => {
+        h += `<div class="flow-item">
+          <div class="fi-type input">INPUT #${i}</div>
+          <div class="fi-amount">${fmtSats(inp.value_sats)}</div>
+          <div class="fi-addr" title="${inp.address || ''}">${fmtAddr(inp.address)}</div>
+          <span class="fi-badge ${getBadgeClass(inp.script_type)}">${scriptLabel(inp.script_type)}</span>
+          <div style="font-size:0.55rem;color:var(--text-3);margin-top:4px;font-family:var(--font-mono)">${inp.txid.substring(0, 8)}...:${inp.vout}</div>
+        </div>`;
+      });
+      h += `</div><div class="flow-center"><div class="flow-arrow" style="font-family:var(--font-mono);font-size:1.4rem;color:var(--text-3)">--&gt;</div><div class="flow-fee-tag">fee: ${tx.fee_sats.toLocaleString()}</div></div><div class="flow-col">`;
+      tx.outputs.forEach(out => {
+        h += `<div class="flow-item">
+          <div class="fi-type output">OUTPUT #${out.n}${out.is_change ? ' <span style="color:var(--amber)">(CHANGE)</span>' : ''}</div>
+          <div class="fi-amount">${fmtSats(out.value_sats)}</div>
+          <div class="fi-addr" title="${out.address || ''}">${fmtAddr(out.address)}</div>
+          <span class="fi-badge ${getBadgeClass(out.script_type)}">${scriptLabel(out.script_type)}</span>
+          ${out.is_change ? '<span class="fi-badge badge-change" style="margin-left:4px">CHANGE</span>' : ''}
+        </div>`;
+      });
+      h += '</div></div></div>';
+
+      // Warnings
+      let secN = 3;
+      if (tx.warnings && tx.warnings.length > 0) {
+        h += `<div class="section-title"><span class="num">${secN++}</span> WARNINGS</div><div class="warnings-list">`;
+        tx.warnings.forEach(w => {
+          const code = typeof w === 'string' ? w : w.code;
+          const crit = code === 'HIGH_FEE';
+          h += `<div class="warning-card${crit ? ' critical' : ''}">
+            <div class="warning-icon">${crit ? '!!' : '!'}</div>
+            <div class="warning-text"><div class="warning-code">${code}</div><div class="warning-desc">${warnExplain[code] || 'Potential issue detected.'}</div></div>
+          </div>`;
+        });
+        h += '</div>';
+      }
+
+      // PSBT
+      h += `<div class="section-title"><span class="num">${secN++}</span> PSBT BASE64</div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;font-family:var(--font-mono);font-size:0.7rem;color:var(--text-code);word-break:break-all;line-height:1.6;max-height:200px;overflow-y:auto">${escHtml(tx.psbt_base64)}</div>`;
+
+      // Raw JSON
+      h += `<div class="section-title"><span class="num">${secN}</span> RAW JSON OUTPUT</div>
+      <div class="tech-toggle" onclick="toggleTech(this)">&gt; show json</div>
+      <div class="tech-content hidden">${escHtml(JSON.stringify(tx, null, 2))}</div>`;
+
+      container.innerHTML = '<div class="results">' + h + '</div>';
+    }
+
+    function toggleTech(el) {
+      const content = el.nextElementSibling;
+      const hidden = content.classList.toggle('hidden');
+      el.textContent = (hidden ? '> show' : '> hide') + ' json';
+    }
+  </script>
+</body>
+
+</html>
